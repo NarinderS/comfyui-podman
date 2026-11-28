@@ -1,20 +1,12 @@
-FROM docker.io/continuumio/miniconda3:latest
+FROM ghcr.io/prefix-dev/pixi:0.85.0
 
-ENV PIP_PREFER_BINARY=1
-ENV PIP_ROOT_USER_ACTION=ignore
-ENV ROOT=/ComfyUI
+WORKDIR /env
+COPY pixi.toml .
+RUN --mount=type=cache,target=/root/.cache/rattler \
+    --mount=type=bind,source=ComfyUI/requirements.txt,target=/tmp/requirements.txt \
+    pixi import --format pypi-txt --feature comfyui --environment default /tmp/requirements.txt && \
+    pixi install
 
-RUN --mount=type=cache,target=/var/cache/apt \
-    apt-get update && \
-    apt-get upgrade -y && \
-    apt-get install -y libgl1
-
-RUN --mount=type=cache,target=/opt/conda/pkgs \
-    conda install -y python=3.12
-    
-COPY ComfyUI/requirements.txt /requirements.txt
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install -U -r requirements.txt
-
-WORKDIR ${ROOT}
-CMD ["python", "-u", "main.py", "--listen", "--port", "8080", "--preview-method", "auto"]
+WORKDIR /ComfyUI
+EXPOSE 8080
+CMD ["pixi", "run", "--manifest-path", "/env", "--frozen", "python", "-u", "main.py", "--listen", "--port", "8080"]
