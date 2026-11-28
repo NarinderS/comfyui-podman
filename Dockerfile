@@ -1,11 +1,17 @@
 FROM ghcr.io/prefix-dev/pixi:0.85.0
 
 WORKDIR /env
-# Conda packages for custom nodes go on the `pixi add` line.
+
+RUN --mount=type=cache,target=/root/.cache/rattler \
+    pixi init --platform linux-64 && \
+    # conda packages
+    pixi add python=3.13 pip git && \
+    # separate layer for torch, it's big
+    pixi add --pypi torch torchvision
+
+# ComfyUI requirements
 RUN --mount=type=cache,target=/root/.cache/rattler \
     --mount=type=bind,source=ComfyUI/requirements.txt,target=/tmp/requirements.txt \
-    pixi init --platform linux-64 && \
-    pixi add --no-install python=3.13 pip git && \
     pixi import --format pypi-txt --feature comfyui --environment default /tmp/requirements.txt && \
     pixi install
 
